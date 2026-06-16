@@ -9,6 +9,8 @@ export interface BookCard {
   shelfZone: ShelfZone
   title: string
   status: BookStatus
+  actualFloor?: number
+  actualShelfZone?: ShelfZone
 }
 
 export interface GameConfig {
@@ -49,6 +51,7 @@ export interface GameState {
   selectedCardId: string | null
   hintTarget: { floor: number; shelfZone: ShelfZone } | null
   lastAction: { type: 'correct' | 'wrong' | 'hint' | 'special'; message: string } | null
+  placedBooksBySlot: Map<string, BookCard[]>
 }
 
 export const FLOORS = [1, 2, 3] as const

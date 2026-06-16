@@ -20,11 +20,11 @@
             </section>
             <section>
               <h3 class="font-bold text-amber-800 mb-1">🖱️ 操作方式</h3>
-              <p>根据当前图书卡的信息，点击正确的书架格子完成归架。也可以点击图书卡查看详情。</p>
+              <p>将图书卡<strong>拖拽</strong>到目标书架格子，或点击书架格子放置当前图书。</p>
             </section>
             <section>
               <h3 class="font-bold text-amber-800 mb-1">📋 归架判断</h3>
-              <p>每张图书卡标注了正确的楼层和书架区信息，将卡放入对应位置即为正确。</p>
+              <p>每张图书卡标注了正确的楼层和书架区。此外，同一格子内的图书必须按<strong>索书号从小到大</strong>依次放入（破损图书除外）。</p>
             </section>
             <section>
               <h3 class="font-bold text-amber-800 mb-1">⚡ 特殊卡片</h3>

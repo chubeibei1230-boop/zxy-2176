@@ -16,7 +16,24 @@ function pickRandom<T>(arr: readonly T[], count: number): T[] {
   return shuffled.slice(0, count)
 }
 
-export function generateBookCards(mode: GameMode, totalCards: number, hasSpecialCards: boolean): BookCard[] {
+function generateDifferentPosition(
+  origFloor: number,
+  origZone: ShelfZone
+): { floor: number; shelfZone: ShelfZone } {
+  let floor: number
+  let zone: ShelfZone
+  do {
+    floor = FLOORS[Math.floor(Math.random() * FLOORS.length)]
+    zone = SHELF_ZONES[Math.floor(Math.random() * SHELF_ZONES.length)]
+  } while (floor === origFloor && zone === origZone)
+  return { floor, shelfZone: zone }
+}
+
+export function generateBookCards(
+  mode: GameMode,
+  totalCards: number,
+  hasSpecialCards: boolean
+): BookCard[] {
   const titles = pickRandom(BOOK_TITLES, totalCards)
   const cards: BookCard[] = []
   const usedPositions = new Set<string>()
@@ -35,47 +52,117 @@ export function generateBookCards(mode: GameMode, totalCards: number, hasSpecial
     usedPositions.add(positionKey)
 
     let status: BookStatus = 'normal'
+    let actualFloor: number | undefined
+    let actualShelfZone: ShelfZone | undefined
+
     if (hasSpecialCards && i > 2) {
       const rand = Math.random()
-      if (rand < 0.15) status = 'misplaced'
-      else if (rand < 0.25) status = 'damaged'
-      else if (rand < 0.32) status = 'hold'
+      if (rand < 0.15) {
+        status = 'misplaced'
+        const actual = generateDifferentPosition(floor, zone)
+        actualFloor = actual.floor
+        actualShelfZone = actual.shelfZone
+      } else if (rand < 0.25) {
+        status = 'damaged'
+      } else if (rand < 0.32) {
+        status = 'hold'
+      }
     }
+
+    const cardFloor = actualFloor ?? floor
+    const cardZone = actualShelfZone ?? zone
 
     cards.push({
       id: `book-${i}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      callNumber: generateCallNumber(floor, zone),
+      callNumber: generateCallNumber(cardFloor, cardZone),
       floor,
       shelfZone: zone,
       title: titles[i],
       status,
+      actualFloor,
+      actualShelfZone,
     })
   }
 
   return shuffleArray(cards)
 }
 
-export function checkPlacement(card: BookCard, targetFloor: number, targetZone: ShelfZone): boolean {
+export function compareCallNumbers(a: string, b: string): number {
+  return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
+}
+
+export function checkCallNumberOrder(
+  slotBooks: BookCard[],
+  newBook: BookCard
+): { correct: boolean; position: number } {
+  if (slotBooks.length === 0) {
+    return { correct: true, position: 0 }
+  }
+  const sorted = [...slotBooks, newBook].sort((a, b) =>
+    compareCallNumbers(a.callNumber, b.callNumber)
+  )
+  const position = sorted.findIndex((b) => b.id === newBook.id)
+  const last = slotBooks[slotBooks.length - 1]
+  const correct = compareCallNumbers(newBook.callNumber, last.callNumber) >= 0
+  return { correct, position }
+}
+
+export function checkPlacement(
+  card: BookCard,
+  targetFloor: number,
+  targetZone: ShelfZone,
+  slotBooks: BookCard[] = []
+): { correct: boolean; reason?: string } {
+  let zoneCorrect = false
+  let actualTarget: { floor: number; shelfZone: ShelfZone }
+
   if (card.status === 'misplaced') {
-    const altFloor = targetFloor
-    const altZone = targetZone
-    return card.floor !== altFloor || card.shelfZone !== altZone
+    actualTarget = {
+      floor: card.actualFloor!,
+      shelfZone: card.actualShelfZone!,
+    }
+    zoneCorrect = targetFloor === actualTarget.floor && targetZone === actualTarget.shelfZone
+  } else if (card.status === 'damaged') {
+    zoneCorrect = true
+    actualTarget = { floor: targetFloor, shelfZone: targetZone }
+  } else if (card.status === 'hold') {
+    actualTarget = { floor: card.floor, shelfZone: card.shelfZone }
+    zoneCorrect = targetFloor === card.floor && targetZone === card.shelfZone
+  } else {
+    actualTarget = { floor: card.floor, shelfZone: card.shelfZone }
+    zoneCorrect = targetFloor === card.floor && targetZone === card.shelfZone
   }
-  if (card.status === 'damaged') {
-    return true
+
+  if (!zoneCorrect) {
+    return {
+      correct: false,
+      reason: `应放在${actualTarget.floor}楼${actualTarget.shelfZone}区`,
+    }
   }
-  if (card.status === 'hold') {
-    return card.floor === targetFloor && card.shelfZone === targetZone
+
+  if (card.status !== 'damaged') {
+    const orderCheck = checkCallNumberOrder(slotBooks, card)
+    if (!orderCheck.correct) {
+      const sorted = [...slotBooks, card].sort((a, b) =>
+        compareCallNumbers(a.callNumber, b.callNumber)
+      )
+      const expectedPos = sorted.findIndex((b) => b.id === card.id)
+      return {
+        correct: false,
+        reason: `索书号顺序不对，应插在第 ${expectedPos + 1} 位`,
+      }
+    }
   }
-  return card.floor === targetFloor && card.shelfZone === targetZone
+
+  return { correct: true }
 }
 
 export function getCorrectPlacement(card: BookCard): { floor: number; shelfZone: ShelfZone } {
   if (card.status === 'misplaced') {
-    const altFloor = card.floor === 1 ? 2 : card.floor === 2 ? 3 : 1
-    const zoneIdx = SHELF_ZONES.indexOf(card.shelfZone)
-    const altZone = SHELF_ZONES[(zoneIdx + 3) % SHELF_ZONES.length]
-    return { floor: altFloor, shelfZone: altZone }
+    return {
+      floor: card.actualFloor!,
+      shelfZone: card.actualShelfZone!,
+    }
   }
   return { floor: card.floor, shelfZone: card.shelfZone }
 }

@@ -44,6 +44,7 @@
       <section class="md:w-2/5 space-y-3 overflow-y-auto max-h-[30vh] md:max-h-[calc(100vh-140px)]">
         <h2 class="font-serif text-lg font-bold text-stone-700 sticky top-0 bg-amber-50/80 backdrop-blur-sm py-1 z-10">
           📋 待归架图书 ({{ remainingCards }}张)
+          <span class="text-xs font-normal text-stone-400 ml-2">拖拽或点击书架归架</span>
         </h2>
         <div class="space-y-2 pb-2">
           <BookCardComp
@@ -54,18 +55,21 @@
             :is-hinted="game.state.value?.hintTarget !== null && idx === 0"
             :is-current="idx === 0"
             @select="handleSelectCard"
+            @drag-start="handleDragStart"
+            @drag-end="handleDragEnd"
           />
         </div>
       </section>
 
       <section class="md:w-3/5 space-y-3">
         <h2 class="font-serif text-lg font-bold text-stone-700">
-          🗄️ 书架区 <span class="text-xs font-normal text-stone-400">点击格子放置当前图书</span>
+          🗄️ 书架区 <span class="text-xs font-normal text-stone-400">拖拽图书卡或点击格子放置（需注意索书号顺序）</span>
         </h2>
         <ShelfZoneComp
-          :disabled="isGameEnded || game.state.value?.isPaused"
+          :disabled="isGameEnded || game.state.value?.isPaused || isDraggingWrongCard"
           :hint-target="game.state.value?.hintTarget || null"
           :placed-books="placedBooks"
+          :placed-books-details="placedBooksDetails"
           @place="handlePlace"
         />
       </section>
@@ -121,7 +125,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import type { GameMode, ShelfZone } from '@/types'
+import type { GameMode, ShelfZone, BookCard } from '@/types'
 import { MODE_LABELS } from '@/types'
 import { GAME_CONFIGS } from '@/data/configs'
 import { useGame } from '@/composables/useGame'
@@ -135,6 +139,7 @@ import StatusBar from '@/components/StatusBar.vue'
 const route = useRoute()
 const router = useRouter()
 const showExitConfirm = ref(false)
+const draggingCardId = ref<string | null>(null)
 
 const game = useGame()
 
@@ -160,16 +165,33 @@ const visibleCards = computed(() => {
 const placedBooks = computed(() => {
   const map = new Map<string, number>()
   if (!game.state.value) return map
-  for (let i = 0; i < game.state.value.currentIndex; i++) {
-    const card = game.state.value.cards[i]
-    const key = `${card.floor}-${card.shelfZone}`
-    map.set(key, (map.get(key) || 0) + 1)
+  const details = game.state.value.placedBooksBySlot
+  for (const [key, val] of details.entries()) {
+    map.set(key, val.length)
   }
   return map
 })
 
+const placedBooksDetails = computed(() => {
+  return game.state.value?.placedBooksBySlot || new Map<string, BookCard[]>()
+})
+
+const isDraggingWrongCard = computed(() => {
+  if (!draggingCardId.value || !game.state.value) return false
+  const current = game.getCurrentCard()
+  return current?.id !== draggingCardId.value
+})
+
 function handleSelectCard(cardId: string) {
   game.selectCard(cardId)
+}
+
+function handleDragStart(card: BookCard) {
+  draggingCardId.value = card.id
+}
+
+function handleDragEnd() {
+  draggingCardId.value = null
 }
 
 function handlePlace(floor: number, zone: ShelfZone) {
