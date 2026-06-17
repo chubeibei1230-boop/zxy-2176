@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import type { BookCard, ShelfZone, GameState, GameMode } from '@/types'
-import { GAME_CONFIGS, getTodayDateString } from '@/data/configs'
-import { generateBookCards, generateDailyBookCards, checkPlacement, getCorrectPlacement, calculateScore } from '@/data/books'
+import { GAME_CONFIGS } from '@/data/configs'
+import { generateBookCards, checkPlacement, getCorrectPlacement, calculateScore } from '@/data/books'
 import { useTimer } from './useTimer'
 
 export function useGame() {
@@ -11,9 +11,7 @@ export function useGame() {
 
   function initGame(mode: GameMode) {
     const config = GAME_CONFIGS[mode]
-    const cards = mode === 'daily'
-      ? generateDailyBookCards(config.totalCards, config.hasSpecialCards)
-      : generateBookCards(mode, config.totalCards, config.hasSpecialCards)
+    const cards = generateBookCards(mode, config.totalCards, config.hasSpecialCards)
 
     timer.reset()
     timer.setTimeLimit(config.timeLimit)
@@ -33,8 +31,6 @@ export function useGame() {
       selectedCardId: null,
       hintTarget: null,
       lastAction: null,
-      placedBooksBySlot: new Map(),
-      startDate: getTodayDateString(),
     }
 
     timer.start()
@@ -45,47 +41,30 @@ export function useGame() {
     return state.value.cards[state.value.currentIndex]
   }
 
-  function getSlotBooks(floor: number, zone: ShelfZone): BookCard[] {
-    if (!state.value) return []
-    const key = `${floor}-${zone}`
-    return state.value.placedBooksBySlot.get(key) || []
-  }
-
-  function addBookToSlot(floor: number, zone: ShelfZone, card: BookCard) {
-    if (!state.value) return
-    const key = `${floor}-${zone}`
-    const existing = state.value.placedBooksBySlot.get(key) || []
-    existing.push(card)
-    state.value.placedBooksBySlot.set(key, existing)
-  }
-
   function placeCard(targetFloor: number, targetZone: ShelfZone): boolean {
     if (!state.value) return false
     const card = getCurrentCard()
     if (!card) return false
 
-    const slotBooks = getSlotBooks(targetFloor, targetZone)
-    const result = checkPlacement(card, targetFloor, targetZone, slotBooks)
+    const isCorrect = checkPlacement(card, targetFloor, targetZone)
 
-    if (result.correct) {
+    if (isCorrect) {
       state.value.correctCount++
-      addBookToSlot(targetFloor, targetZone, card)
       state.value.lastAction = {
         type: card.status !== 'normal' ? 'special' : 'correct',
-        message:
-          card.status === 'misplaced'
-            ? '正确处理了错架图书!'
-            : card.status === 'damaged'
-              ? '破损图书已标记!'
-              : card.status === 'hold'
-                ? '临时保留图书归架正确!'
-                : '归架正确!',
+        message: card.status === 'misplaced'
+          ? '正确处理了错架图书!'
+          : card.status === 'damaged'
+            ? '破损图书已标记!'
+            : card.status === 'hold'
+              ? '临时保留图书归架正确!'
+              : '归架正确!',
       }
     } else {
       state.value.misplacementCount++
       state.value.lastAction = {
         type: 'wrong',
-        message: `放错了! 《${card.title}》${result.reason || ''}`,
+        message: `放错了! 《${card.title}》应放在${card.floor}楼${card.shelfZone}区`,
       }
     }
 
@@ -97,7 +76,7 @@ export function useGame() {
       endGame()
     }
 
-    return result.correct
+    return isCorrect
   }
 
   function useHint(): { floor: number; shelfZone: ShelfZone } | null {
@@ -179,6 +158,5 @@ export function useGame() {
     selectCard,
     getScore,
     getAccuracy,
-    getSlotBooks,
   }
 }

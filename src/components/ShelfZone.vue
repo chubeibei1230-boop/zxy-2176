@@ -5,15 +5,13 @@
         {{ floorNames[floor] }}
       </div>
       <div class="grid grid-cols-3 md:grid-cols-6 gap-2">
-        <div
+        <button
           v-for="zone in zones"
           :key="`${floor}-${zone}`"
           class="shelf-slot relative rounded-lg border-2 p-2 md:p-3 text-center transition-all duration-150"
-          :class="slotClass(floor, zone, isDragOver(floor, zone))"
+          :class="slotClass(floor, zone)"
+          :disabled="disabled"
           @click="$emit('place', floor, zone)"
-          @dragover.prevent="handleDragOver(floor, zone)"
-          @dragleave="handleDragLeave(floor, zone)"
-          @drop="handleDrop($event, floor, zone)"
         >
           <div class="text-sm md:text-base font-bold" :class="zoneTextColor(floor, zone)">
             {{ zone }}
@@ -22,67 +20,42 @@
             {{ zoneShortNames[zone] }}
           </div>
           <div
-            v-if="getPlacedCount(floor, zone) > 0"
-            class="absolute -bottom-1 -left-1 min-w-4 h-4 bg-emerald-500 rounded-full flex items-center justify-center text-[10px] text-white px-1"
-          >
-            {{ getPlacedCount(floor, zone) }}
-          </div>
-          <div
             v-if="isHinted(floor, zone)"
             class="absolute -top-1 -right-1 w-4 h-4 bg-yellow-400 rounded-full flex items-center justify-center text-[10px]"
           >
             💡
           </div>
           <div
-            v-if="getSlotBooks(floor, zone).length > 0"
-            class="hidden md:block mt-2 text-left"
+            v-if="getPlacedCount(floor, zone) > 0"
+            class="absolute -bottom-1 -left-1 min-w-4 h-4 bg-emerald-500 rounded-full flex items-center justify-center text-[10px] text-white px-1"
           >
-            <div class="text-[9px] text-stone-400 mb-1">已归架：</div>
-            <div class="space-y-0.5">
-              <div
-                v-for="(b, idx) in getSlotBooks(floor, zone).slice(-3)"
-                :key="b.id"
-                class="text-[9px] font-mono text-emerald-700 truncate"
-                :title="`${idx + 1}. ${b.callNumber} 《${b.title}》`"
-              >
-                {{ idx + 1 }}. {{ b.callNumber }}
-              </div>
-              <div
-                v-if="getSlotBooks(floor, zone).length > 3"
-                class="text-[9px] text-stone-400"
-              >
-                ...共{{ getSlotBooks(floor, zone).length }}本
-              </div>
-            </div>
+            {{ getPlacedCount(floor, zone) }}
           </div>
-        </div>
+        </button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import type { ShelfZone as ShelfZoneType, BookCard } from '@/types'
+import { computed } from 'vue'
+import type { ShelfZone } from '@/types'
 import { FLOORS, SHELF_ZONES } from '@/types'
 import { FLOOR_NAMES, SHELF_ZONE_NAMES } from '@/data/configs'
 
 const props = defineProps<{
   disabled: boolean
-  hintTarget: { floor: number; shelfZone: ShelfZoneType } | null
+  hintTarget: { floor: number; shelfZone: ShelfZone } | null
   placedBooks: Map<string, number>
-  placedBooksDetails?: Map<string, BookCard[]>
 }>()
 
-const emit = defineEmits<{
-  place: [floor: number, zone: ShelfZoneType]
+defineEmits<{
+  place: [floor: number, zone: ShelfZone]
 }>()
 
 const floors = FLOORS
 const zones = SHELF_ZONES
 const floorNames = FLOOR_NAMES
-
-const dragOverSlot = ref<string | null>(null)
 
 const zoneShortNames = computed(() => {
   const result: Record<string, string> = {}
@@ -92,58 +65,22 @@ const zoneShortNames = computed(() => {
   return result
 })
 
-function isHinted(floor: number, zone: ShelfZoneType): boolean {
+function isHinted(floor: number, zone: ShelfZone): boolean {
   return props.hintTarget?.floor === floor && props.hintTarget?.shelfZone === zone
 }
 
-function isDragOver(floor: number, zone: ShelfZoneType): boolean {
-  return dragOverSlot.value === `${floor}-${zone}`
-}
-
-function slotClass(
-  floor: number,
-  zone: ShelfZoneType,
-  draggingOver: boolean
-): string {
-  if (props.disabled)
-    return 'bg-stone-100 border-stone-200 cursor-not-allowed opacity-60 pointer-events-none'
-  if (draggingOver)
-    return 'bg-emerald-100 border-emerald-500 cursor-copy ring-2 ring-emerald-300 scale-105 shadow-lg'
-  if (isHinted(floor, zone))
-    return 'bg-yellow-50 border-yellow-400 cursor-pointer hover:bg-yellow-100 hover:shadow-md'
+function slotClass(floor: number, zone: ShelfZone): string {
+  if (props.disabled) return 'bg-stone-100 border-stone-200 cursor-not-allowed opacity-60'
+  if (isHinted(floor, zone)) return 'bg-yellow-50 border-yellow-400 cursor-pointer hover:bg-yellow-100 hover:shadow-md'
   return 'bg-stone-50 border-stone-200 cursor-pointer hover:bg-amber-50 hover:border-amber-300 hover:shadow-sm'
 }
 
-function zoneTextColor(floor: number, zone: ShelfZoneType): string {
-  if (isDragOver(floor, zone)) return 'text-emerald-700'
+function zoneTextColor(floor: number, zone: ShelfZone): string {
   if (isHinted(floor, zone)) return 'text-yellow-700'
   return 'text-stone-700'
 }
 
-function getPlacedCount(floor: number, zone: ShelfZoneType): number {
+function getPlacedCount(floor: number, zone: ShelfZone): number {
   return props.placedBooks.get(`${floor}-${zone}`) || 0
-}
-
-function getSlotBooks(floor: number, zone: ShelfZoneType): BookCard[] {
-  if (!props.placedBooksDetails) return []
-  return props.placedBooksDetails.get(`${floor}-${zone}`) || []
-}
-
-function handleDragOver(floor: number, zone: ShelfZoneType) {
-  if (props.disabled) return
-  dragOverSlot.value = `${floor}-${zone}`
-}
-
-function handleDragLeave(floor: number, zone: ShelfZoneType) {
-  if (dragOverSlot.value === `${floor}-${zone}`) {
-    dragOverSlot.value = null
-  }
-}
-
-function handleDrop(e: DragEvent, floor: number, zone: ShelfZoneType) {
-  e.preventDefault()
-  dragOverSlot.value = null
-  if (props.disabled) return
-  emit('place', floor, zone)
 }
 </script>

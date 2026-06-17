@@ -42,7 +42,6 @@ const modeIcon = computed(() => {
     case 'speed': return '⚡'
     case 'mixed': return '🔀'
     case 'timed': return '⏱️'
-    case 'daily': return '🎯'
     default: return '📚'
   }
 })
@@ -53,7 +52,6 @@ const modeClass = computed(() => {
     case 'speed': return 'bg-yellow-50 border-yellow-300 hover:bg-yellow-100 hover:border-yellow-400 hover:shadow-lg hover:-translate-y-1 focus:ring-yellow-400'
     case 'mixed': return 'bg-purple-50 border-purple-300 hover:bg-purple-100 hover:border-purple-400 hover:shadow-lg hover:-translate-y-1 focus:ring-purple-400'
     case 'timed': return 'bg-red-50 border-red-300 hover:bg-red-100 hover:border-red-400 hover:shadow-lg hover:-translate-y-1 focus:ring-red-400'
-    case 'daily': return 'bg-indigo-50 border-indigo-300 hover:bg-indigo-100 hover:border-indigo-400 hover:shadow-lg hover:-translate-y-1 focus:ring-indigo-400'
     default: return 'bg-stone-50 border-stone-300 focus:ring-stone-400'
   }
 })
@@ -64,7 +62,6 @@ const ringClass = computed(() => {
     case 'speed': return 'focus:ring-yellow-400'
     case 'mixed': return 'focus:ring-purple-400'
     case 'timed': return 'focus:ring-red-400'
-    case 'daily': return 'focus:ring-indigo-400'
     default: return 'focus:ring-stone-400'
   }
 })
@@ -75,7 +72,6 @@ const titleClass = computed(() => {
     case 'speed': return 'text-yellow-800'
     case 'mixed': return 'text-purple-800'
     case 'timed': return 'text-red-800'
-    case 'daily': return 'text-indigo-800'
     default: return 'text-stone-800'
   }
 })
