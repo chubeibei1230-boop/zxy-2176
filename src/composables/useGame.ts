@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import type { BookCard, ShelfZone, GameState, GameMode } from '@/types'
 import { GAME_CONFIGS } from '@/data/configs'
-import { generateBookCards, checkPlacement, getCorrectPlacement, calculateScore } from '@/data/books'
+import { generateBookCards, generateDailyBookCards, checkPlacement, getCorrectPlacement, calculateScore } from '@/data/books'
 import { useTimer } from './useTimer'
 
 export function useGame() {
@@ -11,7 +11,9 @@ export function useGame() {
 
   function initGame(mode: GameMode) {
     const config = GAME_CONFIGS[mode]
-    const cards = generateBookCards(mode, config.totalCards, config.hasSpecialCards)
+    const cards = mode === 'daily'
+      ? generateDailyBookCards(config.totalCards, config.hasSpecialCards)
+      : generateBookCards(mode, config.totalCards, config.hasSpecialCards)
 
     timer.reset()
     timer.setTimeLimit(config.timeLimit)

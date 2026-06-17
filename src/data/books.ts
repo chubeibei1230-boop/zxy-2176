@@ -1,6 +1,6 @@
 import type { BookCard, BookStatus, ShelfZone, GameMode } from '@/types'
 import { FLOORS, SHELF_ZONES } from '@/types'
-import { BOOK_TITLES, generateCallNumber } from '@/data/configs'
+import { BOOK_TITLES, generateCallNumber, SeededRandom, getTodaySeed } from '@/data/configs'
 
 function shuffleArray<T>(array: T[]): T[] {
   const arr = [...array]
@@ -185,4 +185,76 @@ export function calculateScore(
     timeBonus = Math.max(0, 200 - Math.floor(elapsedTime / 3))
   }
   return Math.max(0, baseScore - misplacementPenalty - hintPenalty + timeBonus)
+}
+
+export function generateDailyBookCards(
+  totalCards: number,
+  hasSpecialCards: boolean
+): BookCard[] {
+  const rng = new SeededRandom(getTodaySeed())
+
+  const shuffledTitles = rng.shuffle([...BOOK_TITLES])
+  const titles = shuffledTitles.slice(0, totalCards)
+
+  const cards: BookCard[] = []
+  const usedPositions = new Set<string>()
+
+  for (let i = 0; i < totalCards; i++) {
+    let floor: number
+    let zone: ShelfZone
+    let positionKey: string
+
+    do {
+      floor = FLOORS[rng.nextInt(0, FLOORS.length - 1)]
+      zone = SHELF_ZONES[rng.nextInt(0, SHELF_ZONES.length - 1)]
+      positionKey = `${floor}-${zone}`
+    } while (usedPositions.has(positionKey) && usedPositions.size < FLOORS.length * SHELF_ZONES.length)
+
+    usedPositions.add(positionKey)
+
+    let status: BookStatus = 'normal'
+    let actualFloor: number | undefined
+    let actualShelfZone: ShelfZone | undefined
+
+    if (hasSpecialCards && i > 2) {
+      const rand = rng.next()
+      if (rand < 0.15) {
+        status = 'misplaced'
+        let diffFloor: number
+        let diffZone: ShelfZone
+        do {
+          diffFloor = FLOORS[rng.nextInt(0, FLOORS.length - 1)]
+          diffZone = SHELF_ZONES[rng.nextInt(0, SHELF_ZONES.length - 1)]
+        } while (diffFloor === floor && diffZone === zone)
+        actualFloor = diffFloor
+        actualShelfZone = diffZone
+      } else if (rand < 0.25) {
+        status = 'damaged'
+      } else if (rand < 0.32) {
+        status = 'hold'
+      }
+    }
+
+    const cardFloor = actualFloor ?? floor
+    const cardZone = actualShelfZone ?? zone
+
+    const classLetters = ['TP', 'TN', 'O1', 'O2', 'I2', 'K2', 'F0', 'B0', 'H0', 'Q9']
+    const classLetter = classLetters[cardFloor * 2 + cardZone.charCodeAt(0) - 65] || 'X0'
+    const num1 = String(rng.nextInt(100, 999))
+    const num2 = String(rng.nextInt(100, 999))
+    const callNumber = `${classLetter}${num1}.${num2}`
+
+    cards.push({
+      id: `daily-${i}-${getTodaySeed()}`,
+      callNumber,
+      floor,
+      shelfZone: zone,
+      title: titles[i],
+      status,
+      actualFloor,
+      actualShelfZone,
+    })
+  }
+
+  return rng.shuffle(cards)
 }

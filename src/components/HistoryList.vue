@@ -39,6 +39,7 @@ const modeIcons: Record<GameMode, string> = {
   speed: '⚡',
   mixed: '🔀',
   timed: '⏱️',
+  daily: '🎯',
 }
 
 function formatDate(dateStr: string): string {

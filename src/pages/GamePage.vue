@@ -130,6 +130,7 @@ import { MODE_LABELS } from '@/types'
 import { GAME_CONFIGS } from '@/data/configs'
 import { useGame } from '@/composables/useGame'
 import { saveGameRecord } from '@/composables/useIndexedDB'
+import { saveDailyChallengeResult } from '@/composables/useDailyChallenge'
 import BookCardComp from '@/components/BookCard.vue'
 import ShelfZoneComp from '@/components/ShelfZone.vue'
 import TimerDisplay from '@/components/TimerDisplay.vue'
@@ -215,8 +216,23 @@ async function handleGameOver() {
     date: new Date().toISOString(),
   }
 
-  await saveGameRecord(record)
-  router.push({ name: 'result', query: { ...record, id: undefined } })
+  if (s.mode === 'daily') {
+    const { isNewBest } = saveDailyChallengeResult({
+      score,
+      accuracy,
+      misplacements: s.misplacementCount,
+      hintsUsed: s.hintsUsed,
+      totalCards: s.config.totalCards,
+      duration: s.elapsedTime,
+    })
+    router.push({
+      name: 'result',
+      query: { ...record, id: undefined, isNewBest: isNewBest ? '1' : '0', isDaily: '1' },
+    })
+  } else {
+    await saveGameRecord(record)
+    router.push({ name: 'result', query: { ...record, id: undefined } })
+  }
 }
 
 function confirmExit() {
