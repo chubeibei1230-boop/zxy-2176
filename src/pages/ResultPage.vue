@@ -18,6 +18,15 @@
         <div class="text-sm opacity-90 mt-1">新纪录：{{ result.score }} 分</div>
       </div>
 
+      <div
+        v-if="isDaily && !isNewBest"
+        class="mb-6 bg-stone-100 border border-stone-200 text-stone-600 rounded-2xl p-5 text-center"
+      >
+        <div class="text-2xl mb-1">💪</div>
+        <div class="font-serif text-lg font-bold">本次未刷新当日最佳</div>
+        <div class="text-sm mt-1">继续挑战，超越自我！</div>
+      </div>
+
       <section class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
         <div class="bg-white/60 rounded-xl border border-stone-200 p-4 text-center">
           <div class="text-xs text-stone-400 mb-1">最终得分</div>

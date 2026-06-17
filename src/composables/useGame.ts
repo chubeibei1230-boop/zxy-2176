@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import type { BookCard, ShelfZone, GameState, GameMode } from '@/types'
-import { GAME_CONFIGS } from '@/data/configs'
+import { GAME_CONFIGS, getTodayDateString } from '@/data/configs'
 import { generateBookCards, generateDailyBookCards, checkPlacement, getCorrectPlacement, calculateScore } from '@/data/books'
 import { useTimer } from './useTimer'
 
@@ -34,6 +34,7 @@ export function useGame() {
       hintTarget: null,
       lastAction: null,
       placedBooksBySlot: new Map(),
+      startDate: getTodayDateString(),
     }
 
     timer.start()

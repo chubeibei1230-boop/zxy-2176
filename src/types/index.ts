@@ -46,6 +46,12 @@ export interface DailyChallengeRecord {
   duration: number
   attempts: number
   bestScore: number
+  lastScore: number
+  lastAccuracy: number
+  lastMisplacements: number
+  lastHintsUsed: number
+  lastDuration: number
+  lastDate: string
 }
 
 export interface GameState {
@@ -64,6 +70,7 @@ export interface GameState {
   hintTarget: { floor: number; shelfZone: ShelfZone } | null
   lastAction: { type: 'correct' | 'wrong' | 'hint' | 'special'; message: string } | null
   placedBooksBySlot: Map<string, BookCard[]>
+  startDate: string
 }
 
 export const FLOORS = [1, 2, 3] as const

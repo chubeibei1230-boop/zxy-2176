@@ -217,14 +217,17 @@ async function handleGameOver() {
   }
 
   if (s.mode === 'daily') {
-    const { isNewBest } = saveDailyChallengeResult({
-      score,
-      accuracy,
-      misplacements: s.misplacementCount,
-      hintsUsed: s.hintsUsed,
-      totalCards: s.config.totalCards,
-      duration: s.elapsedTime,
-    })
+    const { isNewBest } = saveDailyChallengeResult(
+      {
+        score,
+        accuracy,
+        misplacements: s.misplacementCount,
+        hintsUsed: s.hintsUsed,
+        totalCards: s.config.totalCards,
+        duration: s.elapsedTime,
+      },
+      s.startDate
+    )
     router.push({
       name: 'result',
       query: { ...record, id: undefined, isNewBest: isNewBest ? '1' : '0', isDaily: '1' },

@@ -22,8 +22,9 @@
         <div class="flex items-center justify-between mb-4">
           <h2 class="font-serif text-xl font-bold text-stone-700">🎯 挑战记录</h2>
           <button
+            v-if="dailyRecords.length > 0"
             class="text-xs text-red-500 hover:text-red-700 transition-colors"
-            @click="handleClearDailyRecords"
+            @click="showClearDailyConfirm = true"
           >
             清除挑战记录
           </button>
@@ -39,12 +40,14 @@
                 <span class="text-lg">🎯</span>
                 <div>
                   <div class="text-sm font-medium text-indigo-700">{{ record.date }}</div>
-                  <div class="text-xs text-stone-400">挑战 {{ record.attempts }} 次</div>
+                  <div class="text-xs text-stone-400">挑战 {{ record.attempts }} 次 · 最近 {{ formatDailyLastDate(record) }}</div>
                 </div>
               </div>
               <div class="flex items-center gap-4 text-xs text-stone-500">
-                <span class="text-indigo-600 font-bold">{{ record.accuracy }}%</span>
-                <span>🏆 {{ record.bestScore }}分</span>
+                <span class="text-indigo-600 font-bold">{{ getDailyLastAccuracy(record) }}%</span>
+                <span>{{ getDailyLastScore(record) }}分</span>
+                <span class="text-stone-300">|</span>
+                <span class="text-stone-400">🏆 {{ record.bestScore }}</span>
               </div>
             </div>
           </div>
@@ -94,6 +97,33 @@
     </div>
 
     <RulesModal :visible="showRules" @close="showRules = false" />
+
+    <Teleport to="body">
+      <Transition name="modal">
+        <div v-if="showClearDailyConfirm" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div class="absolute inset-0 bg-black/40" @click="showClearDailyConfirm = false" />
+          <div class="relative bg-white rounded-2xl p-6 shadow-2xl max-w-sm w-full text-center">
+            <div class="text-3xl mb-2">🗑️</div>
+            <h3 class="font-serif text-lg font-bold text-stone-800 mb-2">确定清除挑战记录?</h3>
+            <p class="text-sm text-stone-500 mb-4">清除后将无法恢复所有每日挑战历史记录</p>
+            <div class="flex gap-3 justify-center">
+              <button
+                class="px-4 py-2 bg-stone-200 text-stone-700 rounded-lg text-sm hover:bg-stone-300 transition-colors"
+                @click="showClearDailyConfirm = false"
+              >
+                取消
+              </button>
+              <button
+                class="px-4 py-2 bg-red-500 text-white rounded-lg text-sm hover:bg-red-600 transition-colors"
+                @click="confirmClearDailyRecords"
+              >
+                确定清除
+              </button>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>
 
@@ -114,6 +144,7 @@ const records = ref<GameRecord[]>([])
 const todayDailyRecord = ref<DailyChallengeRecord | null>(null)
 const dailyRecords = ref<DailyChallengeRecord[]>([])
 const showRules = ref(false)
+const showClearDailyConfirm = ref(false)
 
 const normalConfigs = computed(() => {
   const { daily, ...rest } = GAME_CONFIGS
@@ -147,9 +178,39 @@ async function clearRecords() {
   records.value = []
 }
 
-function handleClearDailyRecords() {
+function confirmClearDailyRecords() {
   clearDailyRecords()
   todayDailyRecord.value = null
   dailyRecords.value = []
+  showClearDailyConfirm.value = false
+}
+
+function getDailyLastScore(record: DailyChallengeRecord): number {
+  return record.lastScore ?? record.bestScore
+}
+
+function getDailyLastAccuracy(record: DailyChallengeRecord): number {
+  return record.lastAccuracy ?? record.accuracy
+}
+
+function formatDailyLastDate(record: DailyChallengeRecord): string {
+  if (!record.lastDate) return '当日'
+  const d = new Date(record.lastDate)
+  const hour = String(d.getHours()).padStart(2, '0')
+  const min = String(d.getMinutes()).padStart(2, '0')
+  return `${hour}:${min}`
 }
 </script>
+
+<style scoped>
+.modal-enter-active {
+  transition: all 0.3s ease-out;
+}
+.modal-leave-active {
+  transition: all 0.2s ease-in;
+}
+.modal-enter-from,
+.modal-leave-to {
+  opacity: 0;
+}
+</style>
